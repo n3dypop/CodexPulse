@@ -1,0 +1,82 @@
+# Event-driven AI QA caller workflow (Layer 1 PR review / Layer 4 ai-fix / Layer 5 ai-prototype).
+# Contracts (engineering.md & product.md) are loaded from the remote `autopilot-config` branch.
+
+name: AI QA (events)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  pr-review:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' &&
+      !github.event.pull_request.draft &&
+      (github.event.action != 'labeled' || github.event.label.name == 'deep-audit')
+    concurrency:
+      group: ai-qa-pr-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: n3dypop/repo-autopilot/.github/workflows/layer1-pr-review.yml@ddcb4cc59d76324f0615295ed832a4129dcaf17e # v0.3.2
+    with:
+      repo_tier: 'A'
+      runtime: 'python'
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      COST_WEBHOOK_URL: ${{ secrets.COST_WEBHOOK_URL }}
+      COST_WEBHOOK_TOKEN: ${{ secrets.COST_WEBHOOK_TOKEN }}
+
+  label-fix:
+    if: >-
+      github.event.label.name == 'ai-fix' &&
+      (github.event_name == 'issues' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event_name != 'issues' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
+    concurrency:
+      group: ai-qa-label-fix-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: n3dypop/repo-autopilot/.github/workflows/layer4-label-fix.yml@ddcb4cc59d76324f0615295ed832a4129dcaf17e # v0.3.2
+    with:
+      repo_tier: 'A'
+      runtime: 'python'
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      COST_WEBHOOK_URL: ${{ secrets.COST_WEBHOOK_URL }}
+      COST_WEBHOOK_TOKEN: ${{ secrets.COST_WEBHOOK_TOKEN }}
+
+  product-prototype:
+    if: >-
+      github.event.label.name == 'ai-prototype' &&
+      (github.event_name == 'issues' ||
+       github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event_name != 'issues' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
+    concurrency:
+      group: ai-qa-product-prototype-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: n3dypop/repo-autopilot/.github/workflows/layer5-prototype.yml@ddcb4cc59d76324f0615295ed832a4129dcaf17e # v0.3.2
+    with:
+      repo_tier: 'A'
+      runtime: 'python'
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      COST_WEBHOOK_URL: ${{ secrets.COST_WEBHOOK_URL }}
+      COST_WEBHOOK_TOKEN: ${{ secrets.COST_WEBHOOK_TOKEN }}
