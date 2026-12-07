@@ -27,10 +27,10 @@ python_version: 3.14
 install: uv sync
 typecheck: uv run python -m compileall -q .
 lint: uv run python -m compileall -q .
-test: uv run pytest
-test_single: uv run pytest <file>
-test_coverage: uv run pytest --cov --cov-report=json:coverage.json
-coverage_output: coverage.json
+test: uv run --with pytest pytest
+test_single: uv run --with pytest pytest <file>
+test_coverage: uv run --with pytest --with coverage python -c "import subprocess,sys; r=subprocess.run(['coverage','run','--data-file=/tmp/ai-work/cov-out/.coverage','--source=src','-m','pytest']); r.returncode in (0,5) or sys.exit(r.returncode); sys.exit(subprocess.call(['coverage','json','--data-file=/tmp/ai-work/cov-out/.coverage','-o','/tmp/ai-work/cov-out/coverage.json']))"
+coverage_output: /tmp/ai-work/cov-out/coverage.json
 ```
 
 ```autopilot
