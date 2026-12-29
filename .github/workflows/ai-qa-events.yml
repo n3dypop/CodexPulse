@@ -16,8 +16,14 @@ jobs:
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]' &&
       !github.event.pull_request.draft &&
+      ((github.event.action == 'labeled' && github.event.label.name == 'deep-audit' && github.actor != 'dependabot[bot]') ||
+       (github.actor != 'dependabot[bot]' &&
+        !(github.event.pull_request.user.login == 'github-actions[bot]' &&
+          startsWith(github.event.pull_request.head.ref, 'ai/') &&
+          github.event.pull_request.commits == 1 &&
+          contains(github.event.pull_request.body, format('<!-- ai-published-head: {0} -->', github.event.pull_request.head.sha)) &&
+          github.event.action != 'synchronize'))) &&
       (github.event.action != 'labeled' || github.event.label.name == 'deep-audit')
     concurrency:
       group: ai-qa-pr-review-${{ github.event.pull_request.number }}
@@ -25,7 +31,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: n3dypop/repo-autopilot/.github/workflows/layer1-pr-review.yml@2956a3f602350a2234c672fc95c2194ac6548748 # v0.4.0
+    uses: n3dypop/repo-autopilot/.github/workflows/layer1-pr-review.yml@387cd55c1c4b2ccb2b2b440eb479e5693b0f6cbb # v0.6.0
     with:
       repo_tier: 'A'
       runtime: 'python'
@@ -48,7 +54,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: n3dypop/repo-autopilot/.github/workflows/layer4-label-fix.yml@2956a3f602350a2234c672fc95c2194ac6548748 # v0.4.0
+    uses: n3dypop/repo-autopilot/.github/workflows/layer4-label-fix.yml@387cd55c1c4b2ccb2b2b440eb479e5693b0f6cbb # v0.6.0
     with:
       repo_tier: 'A'
       runtime: 'python'
@@ -71,7 +77,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: n3dypop/repo-autopilot/.github/workflows/layer5-prototype.yml@2956a3f602350a2234c672fc95c2194ac6548748 # v0.4.0
+    uses: n3dypop/repo-autopilot/.github/workflows/layer5-prototype.yml@387cd55c1c4b2ccb2b2b440eb479e5693b0f6cbb # v0.6.0
     with:
       repo_tier: 'A'
       runtime: 'python'
